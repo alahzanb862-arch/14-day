@@ -10,7 +10,7 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     env:
-      GODOT_VERSION: "4.3.0"
+      GODOT_VERSION: "4.7.2"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,6 +24,7 @@ jobs:
             echo "No .zip project file found."
             exit 1
           fi
+          echo "Found ZIP: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d game_src
 
           PROJECT_FILE=$(find game_src -name "project.godot" | head -n 1)
@@ -32,19 +33,25 @@ jobs:
             exit 1
           fi
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "Using project directory: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Setup Godot and Export Templates
         run: |
           set -e
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          chmod +x Godot_v${GODOT_VERSION}-stable_linux.x86_64
-          sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          TAG="${GODOT_VERSION}-stable"
+          ZIP_NAME="Godot_v${TAG}_linux.x86_64.zip"
+          TPZ_NAME="Godot_v${TAG}_export_templates.tpz"
+
+          wget -q "https://github.com/godotengine/godot/releases/download/${TAG}/${ZIP_NAME}"
+          unzip -q "$ZIP_NAME"
+          BIN_NAME=$(unzip -Z1 "$ZIP_NAME" | head -n 1)
+          chmod +x "$BIN_NAME"
+          sudo mv "$BIN_NAME" /usr/local/bin/godot
 
           mkdir -p ~/.local/share/godot/export_templates
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          wget -q "https://github.com/godotengine/godot/releases/download/${TAG}/${TPZ_NAME}"
+          unzip -q "$TPZ_NAME"
           mv templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
 
       - name: Ensure Android export preset exists
